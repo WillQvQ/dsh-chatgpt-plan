@@ -12,8 +12,8 @@
 
 | 项目 | 版本 / 要求 |
 | --- | --- |
-| 插件 | **0.1.3** |
-| DeepSeek Harness | **0.2.0-rc.2** |
+| 插件 | **0.1.4** |
+| DeepSeek Harness | **0.3.0-rc.4** |
 | DSH 使用的 pi-ai | **0.87.1**（由宿主提供） |
 | 已验证的桌面环境 | macOS；其他平台尚未验证 |
 | ChatGPT 账号 | 具备 OpenAI 当前允许的套餐接入资格，并同意应用使用套餐 |
@@ -24,13 +24,13 @@
 
 ## 安装
 
-从 [v0.1.3 Releases](https://github.com/WillQvQ/dsh-chatgpt-plan/releases/tag/v0.1.3) 下载 **`dsh-chatgpt-plan-0.1.3.tgz`**。使用这个插件包；GitHub 自动生成的 Source code 压缩包用于查看源码。
+从源码目录运行 `npm pack --ignore-scripts` 构建插件包，并安装生成的 **`dsh-chatgpt-plan-0.1.4.tgz`**。GitHub 自动生成的 Source code 压缩包仅用于查看源码，不能用作插件安装包。
 
 先完全退出 DSH。在 macOS 终端执行以下命令（假设文件保存在下载目录，App 安装在 `/Applications`）：
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.3.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
 ```
 
 安装过程会解析 `undici` 等运行时依赖，需要能够访问包仓库。不要仅复制单个源码文件。安装完成后重新打开 DSH，确认插件列表中的 `dsh-chatgpt-plan` 已启用。
@@ -45,7 +45,7 @@
 4. 授权完成后回到 DSH，在会话模型菜单选择 **ChatGPT 套餐（独立授权）** 下的模型。
 5. 发送一条消息。DSH 继续负责会话历史、本地工具、文件权限和流式显示。
 
-始终从 DSH 设置中的链接进入账号管理页。它仅监听本机，优先使用端口 `18762`，冲突时自动选择空闲端口；固定地址不适用于所有 DSH 实例。
+设置面板会跟随 DSH 当前语言（英语或简体中文）；从设置面板打开时，账号管理页也会使用相同语言。始终从 DSH 设置中的链接进入账号管理页。它仅监听本机，优先使用端口 `18762`，冲突时自动选择空闲端口；固定地址不适用于所有 DSH 实例。
 
 ## 添加与切换账号
 
@@ -185,7 +185,7 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.3.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
+`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.4.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
 
 测试覆盖账号隔离、PKCE / 身份校验、切换取消、续期退避、401 重试、撤销、存储权限、配置隔离、端口冲突、网络设置和管理页访问控制。在安装了兼容版本 DSH 的 macOS 上，还可运行原生适配器模拟测试：
 

@@ -12,6 +12,7 @@
 !/network.mjs
 !/storage.mjs
 !/management.mjs
+!/i18n.mjs
 !/client.js
 !/cordis.patch.yml
 !/assets/
@@ -26,3 +27,4 @@
 !/test/
 /test/*
 !/test/integration.test.mjs
+!/test/i18n.test.mjs
