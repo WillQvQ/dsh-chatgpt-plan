@@ -12,8 +12,8 @@ This is an unofficial local plugin with MIT-licensed source code. Each user auth
 
 | Component | Version / requirement |
 | --- | --- |
-| Plugin | **0.1.3** |
-| DeepSeek Harness | **0.2.0-rc.2** |
+| Plugin | **0.1.4** |
+| DeepSeek Harness | **0.3.0-rc.4** |
 | pi-ai used by DSH | **0.87.1**, supplied by the host |
 | Verified desktop platform | macOS; other platforms have not been verified |
 | ChatGPT account | Eligible for OpenAI's current plan integration, with permission granted to use the plan |
@@ -24,13 +24,13 @@ For details on the host's pi-ai dependency, the implementations this plugin reus
 
 ## Install
 
-Download **`dsh-chatgpt-plan-0.1.3.tgz`** from the [v0.1.3 release](https://github.com/WillQvQ/dsh-chatgpt-plan/releases/tag/v0.1.3). Use this plugin package; GitHub's automatically generated Source code archives are for browsing the source.
+Build the plugin package from source with `npm pack --ignore-scripts`; install the generated **`dsh-chatgpt-plan-0.1.4.tgz`**. GitHub's automatically generated Source code archives are for browsing the source, not installation.
 
 Quit DSH completely. On macOS, run this in Terminal, assuming the file is in Downloads and the App is in `/Applications`:
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.3.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
 ```
 
 DSH resolves runtime dependencies, including `undici`, during installation, so access to the package registry is required. Do not replace individual source files. Reopen DSH and confirm `dsh-chatgpt-plan` is enabled in the plugin list.
@@ -39,19 +39,19 @@ Adjust the App path if needed. For another DSH profile, replace `desktop` with i
 
 ## Sign in and start using a model
 
-1. Open DSH **Settings → ChatGPT 套餐 (ChatGPT plan) → Continue with ChatGPT**.
+1. Open DSH **Settings → ChatGPT plan → Continue with ChatGPT**.
 2. Click **Continue with ChatGPT** on the local account page to open OpenAI's authorization page.
 3. Confirm the account and app name **DeepSeek Harness**, then grant plan usage if desired. Identity-only sign-in does not enable inference.
-4. Return to DSH and select a model under **ChatGPT 套餐（独立授权）** (“ChatGPT plan — independent authorization”).
+4. Return to DSH and select a model under **ChatGPT plan (independent authorization)**.
 5. Send a message. DSH continues to manage history, local tools, file permissions, and streaming display.
 
-Always open the account page from DSH Settings. It listens on loopback only, prefers port `18762`, and chooses another available port if necessary. A fixed URL is not a shared management endpoint for all instances. The plugin UI currently uses Chinese labels; this README provides their English meanings.
+The Settings panel follows DSH's selected language (English or Simplified Chinese), and the account page inherits that language when opened from Settings. Always open the account page from DSH Settings. It listens on loopback only, prefers port `18762`, and chooses another available port if necessary. A fixed URL is not a shared management endpoint for all instances.
 
 ## Add and switch accounts
 
-1. Click **添加账号 · Continue with ChatGPT** (“Add account”). Confirm or switch accounts on OpenAI's page.
-2. Authorize each account separately. Use **修改备注** (“Edit label”) for names such as “Personal Pro” or “Work”.
-3. Click **切换到此账号** (“Switch to this account”), then select a model available to that account in DSH.
+1. Click **Add account · Continue with ChatGPT**. Confirm or switch accounts on OpenAI's page.
+2. Authorize each account separately. Use **Edit label** for names such as “Personal Pro” or “Work”.
+3. Click **Switch to this account**, then select a model available to that account in DSH.
 
 Switching cancels the previous account's in-progress requests and refreshes the model list. Registrations keep separate credentials and models, even when email addresses match. Only one account is active at a time. The plugin does not automatically rotate accounts, pool allowances, or fall back to another account after an error or sign-out.
 
@@ -59,19 +59,19 @@ Switching does not clear DSH conversation history. Start a new conversation to s
 
 ## Network settings
 
-Under **网络连接** (“Network connection”) on the account page, choose:
+Under **Network connection** on the account page, choose:
 
 | Mode | Behavior |
 | --- | --- |
-| 使用环境代理设置 — Environment proxy | Reads `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY`, including lowercase variants; does not automatically read macOS system proxy settings |
-| 直接连接 — Direct | Connects without a proxy |
-| 指定 HTTP(S) 代理 — Custom proxy | Accepts a URL such as `http://127.0.0.1:7890`; SOCKS, credentials, paths, and query parameters are unsupported |
+| Use environment proxy settings | Reads `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY`, including lowercase variants; does not automatically read macOS system proxy settings |
+| Connect directly | Connects without a proxy |
+| Use a custom HTTP(S) proxy | Accepts a URL such as `http://127.0.0.1:7890`; SOCKS, credentials, paths, and query parameters are unsupported |
 
 Saving settings cancels current plugin requests. These settings affect this plugin only; browser authorization uses the browser's own network configuration. Apps launched from Finder may not inherit Terminal proxy variables, so configure a custom HTTP(S) proxy when needed.
 
 ## Usage, renewal, and sign-out
 
-Click **管理 ChatGPT 用量与额度** (“Manage ChatGPT usage and limits”) or open [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage). The plugin has no total remaining allowance dashboard; OpenAI manages usage and access limits.
+Click **Manage ChatGPT usage and limits** or open [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage). The plugin has no total remaining allowance dashboard; OpenAI manages usage and access limits.
 
 Credentials are renewed when needed, respecting the earliest refresh time returned by the service. Temporary network errors preserve an otherwise valid login; expired credentials are not used. An inference HTTP 401 can trigger one refresh and retry. A response stream that has already started is not replayed.
 
@@ -185,7 +185,7 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.3.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
+`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.4.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
 
 Tests cover account isolation, PKCE and identity validation, cancellation on switching, renewal and backoff, 401 retry, revocation, storage permissions, profile isolation, port conflicts, network settings, and management-page access control. On macOS with the compatible DSH version installed, also run the native adapter simulation:
 

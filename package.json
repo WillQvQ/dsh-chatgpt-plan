@@ -1,6 +1,6 @@
 {
   "name": "dsh-chatgpt-plan",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Use your ChatGPT plan in DeepSeek Harness with independent Sign in with ChatGPT authorization",
   "type": "module",
   "main": "index.mjs",
@@ -18,7 +18,9 @@
     "network.mjs",
     "storage.mjs",
     "management.mjs",
+    "i18n.mjs",
     "client.js",
+    "scripts/generate-client-locales.mjs",
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
@@ -31,7 +33,8 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
       ],
       "platform": "web"
     }
@@ -45,7 +48,10 @@
     "undici": "^7.0.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "generate:locales": "node scripts/generate-client-locales.mjs",
+    "check:locales": "node scripts/generate-client-locales.mjs --check",
+    "prepack": "npm run generate:locales",
+    "test": "node --test test/*.test.mjs && npm run check:locales"
   },
   "license": "MIT",
   "repository": {
@@ -57,6 +63,7 @@
     "url": "https://github.com/WillQvQ/dsh-chatgpt-plan/issues"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "0.3.0-rc.4"
   }
 }

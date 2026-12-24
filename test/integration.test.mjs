@@ -69,25 +69,25 @@ test('callback verifies state before denial, rejects client substitution and con
   await assert.rejects(f.auth.callback(new URL('http://127.0.0.1:18762/auth/callback?state=wrong&error=access_denied')), /state/);
   assert.ok(f.auth.pending); const callback = await f.finish(url);
   await assert.rejects(f.auth.callback(callback), /state/);
-  const again = await f.begin(); await assert.rejects(f.finish(again, { client_id: 'oaiapp_impostor' }), /身份/);
+  const again = await f.begin(); await assert.rejects(f.finish(again, { client_id: 'oaiapp_impostor' }), /identity/);
   assert.equal((await f.store.load()).profiles[0].clientId, 'oaiapp_test');
 });
 test('ID token signature, issuer, audience, nonce, expiry and identity are enforced', () => {
   const options = { jwks: { keys: [jwk] }, clientId: 'oaiapp_test', nonce: 'nonce', now: NOW };
   assert.equal(validateIdToken(jwt('oaiapp_test', 'nonce'), options).subject, 'account-one');
-  for (const token of [jwt('other','nonce'), jwt('oaiapp_test','wrong'), jwt('oaiapp_test','nonce',{ iss: 'https://evil.invalid' }), jwt('oaiapp_test','nonce',{ exp: 1 }), jwt('oaiapp_test','nonce') + 'tampered']) assert.throws(() => validateIdToken(token, options), /身份验证失败/);
+  for (const token of [jwt('other','nonce'), jwt('oaiapp_test','wrong'), jwt('oaiapp_test','nonce',{ iss: 'https://evil.invalid' }), jwt('oaiapp_test','nonce',{ exp: 1 }), jwt('oaiapp_test','nonce') + 'tampered']) assert.throws(() => validateIdToken(token, options), /identity verification failed/);
 });
 test('declining plan permission retains identity but prevents inference and model requests', async t => {
   const f = await fixture(t); f.setScopes('openid profile email offline_access'); await f.finish(await f.begin());
   assert.equal((await f.auth.status()).profiles[0].connected, true); assert.equal((await f.auth.status()).profiles[0].planEnabled, false);
-  await assert.rejects(f.auth.access(), /允许使用套餐/); assert.ok(!f.calls.some(c => c.url.endsWith('/models')));
+  await assert.rejects(f.auth.access(), /allow plan access/); assert.ok(!f.calls.some(c => c.url.endsWith('/models')));
 });
 test('identity-only login without access or refresh tokens is retained and disabled for inference', async t => {
   const f = await fixture(t);
   f.auth.tokenRequest = async () => ({ id_token: jwt('oaiapp_test', f.auth.savedTestNonce), scope: 'openid email profile' });
   const url = await f.begin(); f.auth.savedTestNonce = url.searchParams.get('nonce'); await f.finish(url);
   const status = await f.auth.status(); assert.equal(status.profiles[0].connected, true); assert.equal(status.profiles[0].planEnabled, false);
-  await assert.rejects(f.auth.access(), /允许使用套餐/);
+  await assert.rejects(f.auth.access(), /allow plan access/);
 });
 test('multiple registrations stay separate and reauthorization rejects a different verified subject', async t => {
   const f = await fixture(t); await f.finish(await f.begin());
@@ -96,7 +96,7 @@ test('multiple registrations stay separate and reauthorization rejects a differe
   await f.auth.select(first.id); assert.equal((await f.store.load()).activeProfileId, first.id);
   f.setClient(first.clientId); const url = await f.begin();
   const original = f.auth.identity.bind(f.auth); f.auth.identity = async (...args) => ({ ...await original(...args), subject: 'different-user' });
-  await assert.rejects(f.finish(url), /账号与已保存/); assert.equal((await f.store.load()).profiles[0].subject, 'account-one');
+  await assert.rejects(f.finish(url), /does not match the saved registration/); assert.equal((await f.store.load()).profiles[0].subject, 'account-one');
 });
 test('two auth instances serialize rotating refresh and preserve credentials on transient failure', async t => {
   const f = await fixture(t); await f.finish(await f.begin());
@@ -106,7 +106,7 @@ test('two auth instances serialize rotating refresh and preserve credentials on 
   assert.equal(f.refreshes(), 1); assert.ok(values.every(v => v.token === 'private-access-1'));
   await f.store.transact(data => { data.profiles[0].expiresAt = NOW + 1000; }); f.setRefreshError('temporarily_unavailable');
   assert.equal((await f.auth.access()).token, 'private-access-1'); assert.equal((await f.store.load()).profiles[0].refresh_token, 'private-refresh-1');
-  f.auth.refreshFailures.clear(); f.setRefreshError('invalid_grant'); await assert.rejects(f.auth.access(), /授权已失效/); assert.equal((await f.store.load()).profiles[0].access_token, undefined);
+  f.auth.refreshFailures.clear(); f.setRefreshError('invalid_grant'); await assert.rejects(f.auth.access(), /authorization expired/); assert.equal((await f.store.load()).profiles[0].access_token, undefined);
 });
 test('sign out revokes DSH refresh token, aborts streams and preserves reusable client registration', async t => {
   const f = await fixture(t); await f.finish(await f.begin()); const before = await f.store.load(); const signal = f.auth.requestController.signal;
@@ -120,7 +120,7 @@ test('public Responses payload omits unsupported fields and namespaces local too
   assert.equal(payload.store, false); assert.equal(payload.stream, true); assert.equal(payload.input[0].role, 'developer');
   assert.equal('max_output_tokens' in payload, false); assert.equal('temperature' in payload, false); assert.equal('previous_response_id' in payload, false);
   assert.equal(payload.tools[0].type, 'namespace'); assert.equal(payload.tools[0].tools[0].name, 'echo');
-  assert.throws(() => planPayload({ input: [], tools: [{ type: 'tool_search' }] }), /不支持工具/);
+  assert.throws(() => planPayload({ input: [], tools: [{ type: 'tool_search' }] }), /does not support tool type/);
   const model = catalogModels([{ slug: 'visible', visibility: 'list', supported_reasoning_levels: [{ effort: 'xhigh' }] }])[0];
   assert.equal(model.baseUrl, RESOURCE); assert.equal(model.api, 'openai-responses'); assert.equal(model.thinkingLevelMap.xhigh, 'xhigh'); assert.equal(model.thinkingLevelMap.max, null);
 });
@@ -145,21 +145,21 @@ test('login page permits same-origin form submissions without weakening origin o
   for (const origin of [undefined, 'null', 'https://evil.invalid']) {
     const response = await fetch(manager.origin + '/oauth/start', {
       method: 'POST', redirect: 'manual',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(origin === undefined ? {} : { Origin: origin }) },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en', ...(origin === undefined ? {} : { Origin: origin }) },
       body: new URLSearchParams({ csrf: manager.csrf, newProfile: 'true' }),
     });
     assert.equal(response.status, 403);
     assert.equal((await response.json()).error, 'Invalid Origin');
   }
   const missingCsrf = await fetch(manager.origin + '/oauth/start', {
-    method: 'POST', redirect: 'manual', headers: { Origin: manager.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'newProfile=true',
+    method: 'POST', redirect: 'manual', headers: { Origin: manager.origin, 'Content-Type': 'application/x-www-form-urlencoded', 'Accept-Language': 'en' }, body: 'newProfile=true',
   });
   assert.equal(missingCsrf.status, 403);
   assert.equal((await missingCsrf.json()).error, 'Invalid CSRF token');
   const callback = await fetch(manager.origin + '/auth/callback?state=invalid&code=test-only', { redirect: 'manual' });
   assert.equal(callback.status, 303);
   assert.equal(callback.headers.get('referrer-policy'), 'no-referrer');
-  assert.equal(callback.headers.get('location'), '/');
+  assert.equal(callback.headers.get('location'), '/?lang=en');
 });
 
 test('two different ChatGPT identities retain separate models and labels; sign-out never falls back to another account', async t => {
@@ -176,7 +176,7 @@ test('two different ChatGPT identities retain separate models and labels; sign-o
   assert.equal((await f.auth.access()).profileId, first.id);
   assert.equal((await f.auth.status()).profiles[1].label, '工作账号');
   await f.auth.signOut(first.id);
-  await assert.rejects(f.auth.access(), /登录/);
+  await assert.rejects(f.auth.access(), /Sign in from DSH Settings/);
   assert.equal((await f.auth.access(second.id)).profileId, second.id);
   assert.equal((await f.store.load()).profiles[1].clientId, 'oaiapp_second');
   await f.auth.select(second.id);
@@ -191,7 +191,7 @@ test('repeated client ids are rejected before exchanging a code', async t => {
   const callback = new URL('http://127.0.0.1:18762/auth/callback');
   callback.search = new URLSearchParams({ state: url.searchParams.get('state'), code: 'one-use', client_id: 'oaiapp_test' });
   callback.searchParams.append('client_id', 'oaiapp_other');
-  await assert.rejects(f.auth.callback(callback), /身份/);
+  await assert.rejects(f.auth.callback(callback), /identity/);
   assert.ok(!f.calls.some(c => c.url === TOKEN));
 });
 
@@ -225,7 +225,7 @@ test('earliest_refresh_at prevents premature forced renewal', async t => {
   const f = await fixture(t); await f.finish(await f.begin());
   await f.store.transact(data => { data.profiles[0].expiresAt = NOW + 1000; data.profiles[0].earliestRefreshAt = NOW + 500; });
   assert.equal((await f.auth.access()).token, 'private-access-0');
-  await assert.rejects(f.auth.access(undefined, { force: true }), /尚未允许/);
+  await assert.rejects(f.auth.access(undefined, { force: true }), /has not allowed a refresh/);
   assert.equal(f.refreshes(), 0);
 });
 
@@ -266,7 +266,7 @@ test('cancel while authorization is exchanging cannot reactivate an account', as
   const f = await fixture(t), url = await f.begin();
   const original = f.auth.tokenRequest.bind(f.auth);
   f.auth.tokenRequest = async params => { const token = await original(params); f.auth.cancel(); return token; };
-  await assert.rejects(f.finish(url), /取消/);
+  await assert.rejects(f.finish(url), /cancelled/);
   const state = await f.store.load();
   assert.equal(state.activeProfileId, null); assert.equal(state.profiles[0].access_token, undefined);
 });
@@ -275,11 +275,11 @@ test('private storage rejects symlinks, broad permissions and non-file credentia
   const f = await fixture(t), target = join(f.store.directory, 'target.json');
   const original = await readFile(f.store.path, 'utf8'); await writeFile(target, original, { mode: 0o600 });
   await rm(f.store.path); await symlink(target, f.store.path);
-  await assert.rejects(f.store.load(), /安全读取/);
+  await assert.rejects(f.store.load(), /safely read/);
   await rm(f.store.path); await writeFile(f.store.path, original, { mode: 0o600 }); await chmod(f.store.path, 0o644);
-  await assert.rejects(f.store.load(), /独占/); await chmod(f.store.path, 0o600);
+  await assert.rejects(f.store.load(), /owned by the current user/); await chmod(f.store.path, 0o600);
   await rm(f.store.path); await mkdir(f.store.path);
-  await assert.rejects(f.store.load(), /普通文件/);
+  await assert.rejects(f.store.load(), /regular file/);
 });
 
 test('profile isolation and one-time desktop migration move rather than duplicate credentials', async t => {
@@ -327,7 +327,7 @@ test('proxy configuration stays private and uses only plugin-owned dispatchers',
   for (const proxyUrl of ['socks5://localhost:1', 'http://user:secret@localhost:1', 'https://localhost/path']) assert.throws(() => validateNetwork({ mode: 'proxy', proxyUrl }));
   const restored = new Network({ directory: f.store.directory }); await restored.initialize(); assert.equal(restored.status().mode, 'direct');
   const broken = new Network({ directory: f.store.directory, agents: async () => { throw new Error('proxy-password-must-stay-private'); } });
-  await assert.rejects(broken.fetch(`${RESOURCE}/models`), error => /检查网络/.test(error.message) && !error.message.includes('proxy-password'));
+  await assert.rejects(broken.fetch(`${RESOURCE}/models`), error => /Check your network/.test(error.message) && !error.message.includes('proxy-password'));
 });
 
 test('account and network management actions require the same local CSRF checks', async t => {
@@ -343,4 +343,55 @@ test('account and network management actions require the same local CSRF checks'
   assert.equal((await f.auth.status()).profiles[0].label, 'Personal');
   const html = managementHtml({ csrf: 'test', nonce: 'test' });
   new Script(html.match(/<script nonce="test">([\s\S]*?)<\/script>/)[1]);
+});
+
+test('management API localizes validation errors from the requested language', async t => {
+  const f = await fixture(t); await f.finish(await f.begin());
+  const manager = await startManagement(f.auth, { port: 0 }); t.after(() => manager.close());
+  const id = (await f.store.load()).activeProfileId;
+  const rename = locale => fetch(manager.origin + '/api/rename', {
+    method: 'POST', headers: { Origin: manager.origin, 'X-DSH-CSRF': manager.csrf, 'Content-Type': 'application/json', 'Accept-Language': locale },
+    body: JSON.stringify({ id, label: 'x'.repeat(65) }),
+  });
+  const english = await rename('en');
+  assert.match((await english.json()).error, /Account labels must/);
+  const chinese = await rename('zh-CN');
+  assert.match((await chinese.json()).error, /账号备注最多/);
+});
+
+test('OAuth completion keeps the initiating locale when another request changes language', async t => {
+  const f = await fixture(t), url = await f.begin({ locale: 'en' });
+  const original = f.auth.tokenRequest.bind(f.auth);
+  let release, reached;
+  const started = new Promise(resolve => { reached = resolve; });
+  const gate = new Promise(resolve => { release = resolve; });
+  f.auth.tokenRequest = async (params, locale) => {
+    if (params.grant_type === 'authorization_code') { reached(); await gate; }
+    return original(params, locale);
+  };
+  const callback = f.finish(url);
+  await started;
+  await f.auth.status('zh-CN');
+  release();
+  await callback;
+  assert.match((await f.auth.status('en')).notice, /ChatGPT plan connected/);
+  assert.match((await f.auth.status('zh-CN')).notice, /已连接 ChatGPT 套餐/);
+});
+
+test('status API honors explicit lang queries and hides raw notices in another locale', async t => {
+  const f = await fixture(t);
+  await f.finish(await f.begin({ locale: 'zh-CN' }));
+  const manager = await startManagement(f.auth, { port: 0 }); t.after(() => manager.close());
+  const getStatus = async locale => {
+    const response = await fetch(`${manager.origin}/api/status?lang=${encodeURIComponent(locale)}`, {
+      headers: { 'X-DSH-CSRF': manager.csrf },
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  assert.match((await getStatus('en')).notice, /ChatGPT plan connected/);
+  assert.match((await getStatus('zh-CN')).notice, /已连接 ChatGPT 套餐/);
+  f.auth.setRawNotice('原始错误', 'zh-CN');
+  assert.equal((await f.auth.status('en')).notice, '');
+  assert.equal((await f.auth.status('zh-CN')).notice, '原始错误');
 });
