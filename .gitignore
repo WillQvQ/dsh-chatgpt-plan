@@ -24,6 +24,7 @@
 !/scripts/wire-test.mjs
 !/scripts/image-wire-test.mjs
 !/scripts/management-browser-test.mjs
+!/scripts/generate-client-locales.mjs
 !/test/
 /test/*
 !/test/integration.test.mjs

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { getMessages, normalizeLocale, translate } from '../i18n.mjs';
+import { getClientMessages, getMessages, normalizeLocale, translate } from '../i18n.mjs';
 import { managementHtml } from '../management.mjs';
 import { validateNetwork } from '../network.mjs';
 import { planPayload } from '../adapter.mjs';
@@ -24,13 +24,14 @@ test('English and Chinese dictionaries have matching keys and interpolation plac
   for (const key of Object.keys(en)) assert.deepEqual(placeholders(zh[key]), placeholders(en[key]), `placeholder mismatch for ${key}`);
   assert.equal(translate('fr-FR', 'error.modelsRequest', { status: 401 }), 'The OpenAI model-list request failed (401).');
   assert.equal(translate('zh-CN', 'error.modelsRequest', { status: 401 }), 'OpenAI 模型列表请求失败（401）。');
+  assert.equal(translate('en', 'ui.panel.connected', { account: 'Personal', count: 2 }), 'Using ChatGPT plan · Personal · 2 models');
 });
 
 test('Client locale registration provides the same bilingual key set', async () => {
   const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
   assert.match(source, /\/api\/status\?lang=/);
   assert.doesNotMatch(source, /Accept-Language/);
-  let moduleDefinition, slotFactory, active = 'en';
+  let moduleDefinition, slotFactory, slotOptions, active = 'en';
   runInNewContext(source, {
     window: { __ModuleLoader__: { load: value => { moduleDefinition = value; } } },
     globalThis: { __DSH_CHATGPT_PLAN__: { origin: 'http://127.0.0.1:18762', csrf: 'test' } },
@@ -50,11 +51,14 @@ test('Client locale registration provides the same bilingual key set', async () 
       bind: () => (key, params = {}) => (registered[active]?.[key] || registered.en[key] || key).replace(/\{([a-z]+)\}/g, (_, key) => String(params[key] ?? '')),
       getLocale: () => ({ active }), getSnapshot: () => ({ active }), subscribe: () => () => {},
     },
-    slots: { inject: (_key, register) => { register(); return () => {}; }, register: (_options, component) => { slotFactory = component; return () => {}; } },
+    slots: { inject: (_key, register) => { register(); return () => {}; }, register: (options, component) => { slotOptions = options; slotFactory = component; return () => {}; } },
   });
   assert.deepEqual(Object.keys(registered['zh-CN']).sort(), Object.keys(registered.en).sort());
-  assert.equal(registered.en.title, 'ChatGPT plan');
-  assert.equal(registered['zh-CN'].title, 'ChatGPT 套餐');
+  assert.equal(JSON.stringify(registered.en), JSON.stringify(getClientMessages('en')));
+  assert.equal(JSON.stringify(registered['zh-CN']), JSON.stringify(getClientMessages('zh-CN')));
+  assert.equal(registered.en['panel.title'], 'ChatGPT plan');
+  assert.equal(registered['zh-CN']['panel.title'], 'ChatGPT 套餐');
+  assert.equal(slotOptions.label(), 'ChatGPT plan');
   const renderText = node => typeof node === 'string' ? node : node?.children?.map(renderText).join('') || '';
   const renderPanel = () => { const element = slotFactory(); return renderText(element.type(element.props)); };
   active = 'en';
@@ -62,6 +66,7 @@ test('Client locale registration provides the same bilingual key set', async () 
   assert.match(english, /ChatGPT plan is not connected/);
   assert.doesNotMatch(english, /\p{Script=Han}/u);
   active = 'zh-CN';
+  assert.equal(slotOptions.label(), 'ChatGPT 套餐');
   const chinese = renderPanel();
   assert.match(chinese, /尚未连接 ChatGPT 套餐/);
 });

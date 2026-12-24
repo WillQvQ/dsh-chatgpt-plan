@@ -73,6 +73,18 @@ const messages = {
     'ui.switchAccount': 'Switch to this account', 'ui.signInAgain': 'Sign in again', 'ui.authorizePlan': 'Authorize plan access',
     'ui.refreshModels': 'Refresh model list', 'ui.signOut': 'Sign out', 'ui.addAccount': 'Add account · Continue with ChatGPT',
     'ui.failed': 'Operation failed',
+    'ui.panel.title': 'ChatGPT plan',
+    'ui.panel.intro': 'Authorize your own account for DeepSeek Harness with Sign in with ChatGPT.',
+    'ui.panel.connected': 'Using ChatGPT plan · {account} · {count} models',
+    'ui.panel.disconnected': 'ChatGPT plan is not connected',
+    'ui.panel.accounts': '{count} account registrations saved · Profile: {profile}',
+    'ui.panel.registration': 'App registration: ',
+    'ui.panel.manager': 'Manage accounts and network settings',
+    'ui.panel.signIn': 'Continue with ChatGPT',
+    'ui.panel.usage': 'Manage usage and limits',
+    'ui.panel.note': 'After authorizing in the account manager, choose a model under “ChatGPT plan (independent authorization)” in the conversation model picker.',
+    'ui.panel.readStatus': 'Could not read sign-in status.',
+    'ui.panel.openManager': 'Open the account management page to view sign-in status.',
   },
   'zh-CN': {
     'provider.name': 'ChatGPT 套餐（独立授权）',
@@ -148,6 +160,18 @@ const messages = {
     'ui.switchAccount': '切换到此账号', 'ui.signInAgain': '重新登录', 'ui.authorizePlan': '授权套餐使用',
     'ui.refreshModels': '刷新模型列表', 'ui.signOut': '退出登录', 'ui.addAccount': '添加账号 · Continue with ChatGPT',
     'ui.failed': '操作失败',
+    'ui.panel.title': 'ChatGPT 套餐',
+    'ui.panel.intro': '通过 Sign in with ChatGPT 为 DeepSeek Harness 独立授权。',
+    'ui.panel.connected': '正在使用 ChatGPT 套餐 · {account} · {count} 个模型',
+    'ui.panel.disconnected': '尚未连接 ChatGPT 套餐',
+    'ui.panel.accounts': '已保存 {count} 个账号注册 · 当前配置：{profile}',
+    'ui.panel.registration': '应用注册：',
+    'ui.panel.manager': '添加 / 切换账号与网络设置',
+    'ui.panel.signIn': 'Continue with ChatGPT',
+    'ui.panel.usage': '管理用量与额度',
+    'ui.panel.note': '在账号管理页完成浏览器授权后，回到会话模型菜单选择“ChatGPT 套餐（独立授权）”。',
+    'ui.panel.readStatus': '无法读取登录状态。',
+    'ui.panel.openManager': '请打开账号管理页查看登录状态。',
   },
 };
 
@@ -161,3 +185,9 @@ export function translate(locale, key, params = {}) {
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(params[name] ?? `{${name}}`));
 }
 export function getMessages(locale) { return { ...messages[normalizeLocale(locale)] }; }
+export function getClientMessages(locale) {
+  const prefix = 'ui.panel.';
+  return Object.fromEntries(Object.entries(messages[normalizeLocale(locale)])
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([key, value]) => [key.slice('ui.'.length), value]));
+}

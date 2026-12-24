@@ -20,6 +20,7 @@
     "management.mjs",
     "i18n.mjs",
     "client.js",
+    "scripts/generate-client-locales.mjs",
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
@@ -47,7 +48,10 @@
     "undici": "^7.0.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "generate:locales": "node scripts/generate-client-locales.mjs",
+    "check:locales": "node scripts/generate-client-locales.mjs --check",
+    "prepack": "npm run generate:locales",
+    "test": "node --test test/*.test.mjs && npm run check:locales"
   },
   "license": "MIT",
   "repository": {
